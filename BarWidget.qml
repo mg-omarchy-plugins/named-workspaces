@@ -256,9 +256,10 @@ BarWidget {
 
     visible: !!target
     x: target ? row.x + target.x + (root.vertical ? inset : 0) : 0
-    y: target ? row.y + target.y + (root.vertical ? 0 : inset) : 0
+    y: target ? row.y + target.y + (root.vertical ? 0 : (target.height - height) / 2) : 0
     width: target ? target.width - (root.vertical ? inset * 2 : 0) : 0
-    height: target ? target.height - (root.vertical ? 0 : inset * 2) : 0
+    // On a taller bar it stays as high as the text needs.
+    height: !target ? 0 : root.vertical ? target.height : Math.min(target.height - inset * 2, Style.space(20))
     radius: Math.min(Style.cornerRadius, height / 2)
     color: Style.selectedAccentFill
 
