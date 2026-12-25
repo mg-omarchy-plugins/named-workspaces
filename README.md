@@ -1,0 +1,81 @@
+# Named workspaces
+
+An [Omarchy](https://omarchy.org) shell plugin that shows your workspaces by name in the bar, with a small popup to manage them and a toolbar with the open apps of the one you are on. It takes the place of the built-in workspace numbers.
+
+- Only the workspaces you create are listed. The current one is highlighted, and ones without windows are dimmed.
+- Every monitor has a list of its own, up to ten names, as Omarchy gives every monitor its own workspaces.
+- The order is the number: `Super + 1` goes to the first name, `Super + 2` to the second, and `Super + Shift + 1` moves a window there.
+- If you go to a workspace without a name, its number shows until you leave it.
+
+## Install
+
+```bash
+omarchy plugin add https://github.com/mg-omarchy-plugins/named-workspaces
+omarchy plugin enable mg.named-workspaces --after omarchy.workspaces
+omarchy plugin disable omarchy.workspaces
+```
+
+For the shortcut, add this to `~/.config/hypr/bindings.lua`, with any key you like:
+
+```lua
+o.bind("SUPER + D", "Workspaces", { panel = "mg.named-workspaces" })
+```
+
+To go back to the numbers:
+
+```bash
+omarchy plugin enable omarchy.workspaces --after mg.named-workspaces
+omarchy plugin disable mg.named-workspaces
+```
+
+## Use
+
+In the bar, click a name to go there, scroll to step through them, click the current one to open the popup, or right-click one to rename it. In the popup:
+
+| Key | Does |
+|---|---|
+| `Left` `Right`, `Enter` | Choose a workspace and go to it |
+| `1` to `0` | Go straight to one |
+| `n` | New workspace |
+| `r` | Rename |
+| `Ctrl + Left` `Ctrl + Right` | Move it, windows and all |
+| `x` | Delete. With windows on it, press twice; they move to the workspace before it |
+| `Esc` | Close |
+
+Scripts can do the same on the focused monitor, counting from 1:
+
+```bash
+omarchy-shell mg.named-workspaces add "Music"
+omarchy-shell mg.named-workspaces rename 2 "Work"
+omarchy-shell mg.named-workspaces move 2 1
+omarchy-shell mg.named-workspaces remove 3
+```
+
+Names are kept in `~/.config/omarchy/named-workspaces.json`, by Omarchy's number for the monitor.
+
+## Toolbar
+
+The toolbar along the bottom lists the open apps of the current workspace by full name. Click one to focus it. Minimized windows are dimmed, stay with the workspace they came from, and come back with a click. The button at the left opens the Omarchy menu, so you can take that one out of the bar.
+
+To call an app something else there, name it by its app id or the name it shows:
+
+```bash
+omarchy bar set mg.named-workspaces appNames '{"foot": "Terminal"}' --json
+```
+
+It does much the same as Omarchy's dock, which `omarchy dock visibility off` hides. To have only the names and no toolbar:
+
+```bash
+omarchy bar set mg.named-workspaces toolbar false --json
+```
+
+## Develop
+
+```bash
+node --test tests/
+omarchy plugin validate .
+```
+
+## License
+
+[MIT](LICENSE)

@@ -1,0 +1,10 @@
+{
+  "first": "Main",
+  "new": "New workspace",
+  "name": "Name",
+  "confirm": {
+    "one": "Delete? Window goes to %1",
+    "other": "Delete? Windows go to %1"
+  },
+  "hint": "⏎ go   r rename   n new   ^←→ move   x delete"
+}

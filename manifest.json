@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "mg.named-workspaces",
+  "name": "Named workspaces",
+  "version": "0.2.0",
+  "author": "mg",
+  "description": "Workspaces with names in the bar, a small popup to manage them, and a bottom toolbar with the open apps of the current one",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Named workspaces",
+    "description": "Your own workspaces, by name",
+    "category": "Workspaces",
+    "allowMultiple": false,
+    "defaultSection": "left",
+    "schema": [
+      {
+        "key": "toolbar",
+        "type": "boolean",
+        "label": "Bottom toolbar with open apps",
+        "defaultValue": true
+      }
+    ]
+  }
+}
