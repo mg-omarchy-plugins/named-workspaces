@@ -108,8 +108,109 @@ function homesRemoved(homes, base, index, count) {
   return next
 }
 
+// ---- names of windows
+//
+// A window's name is kept on the window, as a Hyprland tag: it goes when the
+// window does, and is still there after the shell restarts. A tag takes no
+// spaces, so the name is written as the hex of its UTF-8.
+
+var NAME_TAG = "mg-name-"
+var HALF_PAIR = /[\ud800-\udbff](?![\udc00-\udfff])|(^|[^\ud800-\udbff])[\udc00-\udfff]/g
+
+function nameTag(name) {
+  // Cutting a name to length can leave half of an emoji, which has no UTF-8.
+  var clean = cleanName(name).replace(HALF_PAIR, "$1")
+  if (!clean) return ""
+  return NAME_TAG + encodeURIComponent(clean).replace(/%([0-9A-F]{2})|([\s\S])/g, function(all, byte, char) {
+    return byte ? byte.toLowerCase() : ("0" + char.charCodeAt(0).toString(16)).slice(-2)
+  })
+}
+
+// Hyprland marks a tag set while it runs with a star.
+function nameFromTags(tags) {
+  var count = tags && typeof tags.length === "number" ? tags.length : 0
+  for (var i = 0; i < count; i++) {
+    var tag = String(tags[i]).replace(/\*$/, "")
+    if (tag.indexOf(NAME_TAG) !== 0) continue
+    var hex = tag.slice(NAME_TAG.length)
+    if (!/^([0-9a-f]{2})+$/.test(hex)) continue
+    var name = ""
+    try { name = cleanName(decodeURIComponent(hex.replace(/../g, "%$&"))) } catch (error) {}
+    if (name) return name
+  }
+  return ""
+}
+
+// A window with a name carries this mark as well, which is what the rules in
+// titles.lua bring its title bar out for.
+var NAMED = "mg-named"
+
+function windowSelector(window) {
+  var hex = address(window)
+  return /^[0-9a-f]+$/.test(hex) ? "address:0x" + hex : ""
+}
+
+// Names a window, or with no name takes its name and its title bar away.
+// Hyprland looks for the old name itself, as what the shell last heard of the
+// window may be behind.
+function luaName(window, name) {
+  var selector = windowSelector(window)
+  if (!selector) return ""
+  var tag = nameTag(name)
+  var set = function(change) { return "hl.dispatch(hl.dsp.window.tag({ tag = \"" + change + "\", window = w })) " }
+  return "function() local w = hl.get_window(\"" + selector + "\") if not w then return end "
+    + "for _, tag in ipairs(w.tags or {}) do local own = tag:match(\"^(" + NAME_TAG.replace(/-/g, "%-") + "%x*)%*?$\") "
+    + "if own then hl.dispatch(hl.dsp.window.tag({ tag = \"-\" .. own, window = w })) end end "
+    + (tag ? set("+" + tag) + set("+" + NAMED) : set("-" + NAMED)) + "end"
+}
+
+// Brings out the title bar of a window that is about to be named.
+function luaMark(window) {
+  var selector = windowSelector(window)
+  return selector ? "hl.dsp.window.tag({ tag = \"+" + NAMED + "\", window = \"" + selector + "\" })" : ""
+}
+
+// ---- the title bars, which are Omarchy's: see titles.lua
+
+// A bar is part of its window, the strip above what the window shows, and as
+// wide. This is that strip on the window's screen, or null when none of it
+// would be there.
+function titleBox(at, size, height, screen) {
+  if (!at || !size || !(size[0] > 0) || !(size[1] > 0)) return null
+  var x = at[0] - screen.x
+  var y = at[1] - screen.y - height
+  var left = Math.max(0, x), right = Math.min(screen.width, x + size[0])
+  if (right - left < 1 || y >= screen.height) return null
+  return { x: left, y: Math.max(0, y), width: right - left, height: height }
+}
+
+// How the bars look, from the answer to hyprctl --batch -j for their options,
+// so that a name is written as the bar would write it. Colors come as numbers.
+function barLook(text) {
+  var look = { enabled: false }
+  String(text || "").split(/\n\s*\n/).forEach(function(part) {
+    var option
+    try { option = JSON.parse(part) } catch (error) { return }
+    var key = option ? String(option.option || "").replace("plugin:hyprbars:", "") : ""
+    if (key === "enabled") look.enabled = option.bool === true
+    else if (key === "bar_height" && option.int > 0) look.height = option.int
+    else if (key === "bar_text_size" && option.int > 0) look.textSize = option.int
+    else if (key === "bar_padding" && option.int >= 0) look.padding = option.int
+    else if (key === "bar_text_font" && option.str) look.font = String(option.str)
+    else if (key === "col.text" && option.int >= 0) look.color = "#" + ("0000000" + Number(option.int).toString(16)).slice(-8)
+  })
+  return look.enabled ? look : { enabled: false }
+}
+
+// The size a bar draws its app icon at, as omarchy-hyprland-titlebars has it.
+function iconSize(height) {
+  return Math.max(12, Math.min(20, height - 12))
+}
+
 if (typeof module !== "undefined") {
   module.exports = { MAX: MAX, cleanName: cleanName, cleanNames: cleanNames, parse: parse, swapped: swapped,
     without: without, heir: heir, luaSwap: luaSwap, luaRemove: luaRemove, localPath: localPath, luaRun: luaRun,
-    address: address, homesSwapped: homesSwapped, homesRemoved: homesRemoved }
+    address: address, homesSwapped: homesSwapped, homesRemoved: homesRemoved, nameTag: nameTag,
+    nameFromTags: nameFromTags, luaName: luaName, luaMark: luaMark, titleBox: titleBox, barLook: barLook,
+    iconSize: iconSize }
 }

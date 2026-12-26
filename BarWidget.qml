@@ -61,7 +61,10 @@ BarWidget {
     function onRawEvent(event) {
       var name = event ? String(event.name) : ""
       Qt.callLater(root.noteHomes)
-      if (name === "configreloaded") root.fixReplug()
+      if (name === "configreloaded") {
+        root.fixReplug()
+        root.setUpTitles()
+      }
       if ((name === "workspacev2" && root.monitor && root.monitor.focused) || name === "moveworkspacev2" || name === "changeworkspaceid") {
         Hyprland.refreshMonitors()
         Hyprland.refreshWorkspaces()
@@ -86,6 +89,7 @@ BarWidget {
   Component.onCompleted: {
     noteHomes()
     fixReplug()
+    setUpTitles()
   }
 
   // Temporary: keeps workspaces under their numbers when a monitor comes back,
@@ -187,6 +191,84 @@ BarWidget {
     }
   }
 
+  // ---- names of windows, each on the title bar of its window
+  //
+  // The title bars are Omarchy's own, and Hyprland draws them: see titles.lua.
+  // A name is kept on its window, and written over the bar by WindowNames.
+
+  function setUpTitles() {
+    var lua = Model.luaRun(Model.localPath(Qt.resolvedUrl("titles.lua")))
+    if (lua) Hyprland.dispatch(lua)
+  }
+
+  // The address of the window being named, on this monitor.
+  property string naming: ""
+  // Names on their way to Hyprland, which says them back a moment later.
+  property var pendingNames: ({})
+  onActiveIdChanged: root.cancelNaming()
+
+  function toplevelAt(key) {
+    var values = Hyprland.toplevels.values
+    for (var i = 0; key && i < values.length; i++) if (Model.address(values[i].address) === key) return values[i]
+    return null
+  }
+
+  function windowName(toplevel) {
+    if (!toplevel) return ""
+    var pending = root.pendingNames[Model.address(toplevel.address)]
+    if (pending !== undefined) return pending
+    var ipc = toplevel.lastIpcObject
+    return ipc ? Model.nameFromTags(ipc.tags) : ""
+  }
+
+  // An empty name takes the name, and with it the title bar, away.
+  function setWindowName(toplevel, name) {
+    var lua = toplevel && windowNames.bars ? Model.luaName(toplevel.address, name) : ""
+    if (!lua) return false
+    Hyprland.dispatch(lua)
+    var pending = Object.assign({}, root.pendingNames)
+    pending[Model.address(toplevel.address)] = Model.cleanName(name)
+    root.pendingNames = pending
+    settle.restart()
+    Hyprland.refreshToplevels()
+    return true
+  }
+
+  Timer {
+    id: settle
+    interval: 1000
+    onTriggered: root.pendingNames = ({})
+  }
+
+  // The window's title bar comes out at once, for the name to be typed on.
+  function startNaming(toplevel) {
+    var mark = toplevel && windowNames.bars ? Model.luaMark(toplevel.address) : ""
+    if (!mark || !toplevel.workspace || toplevel.workspace.id !== root.activeId) return false
+    Hyprland.dispatch(mark)
+    root.naming = Model.address(toplevel.address)
+    Hyprland.refreshToplevels()
+    return true
+  }
+
+  function finishNaming(name) {
+    var toplevel = root.toplevelAt(root.naming)
+    root.naming = ""
+    return toplevel ? root.setWindowName(toplevel, name) : false
+  }
+
+  // A window left without a name gives its title bar back.
+  function cancelNaming() {
+    var toplevel = root.toplevelAt(root.naming)
+    root.naming = ""
+    if (toplevel && !root.windowName(toplevel)) root.setWindowName(toplevel, "")
+  }
+
+  WindowNames {
+    id: windowNames
+    host: root
+    screen: root.QsWindow.window ? root.QsWindow.window.screen : null
+  }
+
   // ---- popup, opened by the shell through open, close and opened
 
   readonly property bool opened: panel.open
@@ -232,6 +314,18 @@ BarWidget {
     function rename(slot: int, name: string): bool { return root.onFocused().rename(slot - 1, name) }
     function move(slot: int, to: int): bool { return root.onFocused().move(slot - 1, to - 1) }
     function remove(slot: int): bool { return root.onFocused().remove(slot - 1) }
+
+    // The focused window. nameWindow asks for the name on its title bar, and
+    // asked again while that is open, leaves the name as it was.
+    function nameWindow(): bool {
+      var widget = root.onFocused()
+      if (widget.naming !== "") {
+        widget.cancelNaming()
+        return true
+      }
+      return widget.startNaming(Hyprland.activeToplevel)
+    }
+    function setWindowName(name: string): bool { return root.onFocused().setWindowName(Hyprland.activeToplevel, name) }
   }
 
   // ---- the toolbar along the bottom of this screen

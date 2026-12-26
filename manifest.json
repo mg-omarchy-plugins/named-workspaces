@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "mg.named-workspaces",
   "name": "Named workspaces",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "author": "mg",
-  "description": "Workspaces with names in the bar, a small popup to manage them, and a bottom toolbar with the open apps of the current one",
+  "description": "Workspaces with names in the bar, a small popup to manage them, a bottom toolbar with the open apps of the current one, and names for windows on their title bars",
   "kinds": [
     "bar-widget"
   ],
