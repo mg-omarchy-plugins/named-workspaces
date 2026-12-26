@@ -70,6 +70,23 @@ function luaRemove(base, index, count, monitor, showing) {
   return lua + "end"
 }
 
+// ---- replug.lua, which Hyprland has to be told to run
+
+// Where a file of the plugin is, from the address QML has for it. Empty when
+// that is not a file on this machine.
+function localPath(url) {
+  var text = String(url || "")
+  if (text.indexOf("file://") === 0) {
+    text = text.slice(7)
+    try { text = decodeURIComponent(text) } catch (error) {}
+  }
+  return text.charAt(0) === "/" ? text : ""
+}
+
+function luaRun(path) {
+  return path ? "function() dofile(" + JSON.stringify(String(path)) + ") end" : ""
+}
+
 // ---- which workspace each window was last on, for the minimized ones
 
 function address(value) { return String(value || "").toLowerCase().replace(/^0x/, "") }
@@ -93,6 +110,6 @@ function homesRemoved(homes, base, index, count) {
 
 if (typeof module !== "undefined") {
   module.exports = { MAX: MAX, cleanName: cleanName, cleanNames: cleanNames, parse: parse, swapped: swapped,
-    without: without, heir: heir, luaSwap: luaSwap, luaRemove: luaRemove,
+    without: without, heir: heir, luaSwap: luaSwap, luaRemove: luaRemove, localPath: localPath, luaRun: luaRun,
     address: address, homesSwapped: homesSwapped, homesRemoved: homesRemoved }
 }

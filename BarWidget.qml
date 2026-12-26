@@ -61,6 +61,7 @@ BarWidget {
     function onRawEvent(event) {
       var name = event ? String(event.name) : ""
       Qt.callLater(root.noteHomes)
+      if (name === "configreloaded") root.fixReplug()
       if ((name === "workspacev2" && root.monitor && root.monitor.focused) || name === "moveworkspacev2" || name === "changeworkspaceid") {
         Hyprland.refreshMonitors()
         Hyprland.refreshWorkspaces()
@@ -82,7 +83,18 @@ BarWidget {
     }
     if (changed) root.homes = next
   }
-  Component.onCompleted: noteHomes()
+  Component.onCompleted: {
+    noteHomes()
+    fixReplug()
+  }
+
+  // Temporary: keeps workspaces under their numbers when a monitor comes back,
+  // see replug.lua. Hyprland forgets it at every reload, and takes it once
+  // however many bars ask.
+  function fixReplug() {
+    var lua = Model.luaRun(Model.localPath(Qt.resolvedUrl("replug.lua")))
+    if (lua) Hyprland.dispatch(lua)
+  }
 
   function windowsAt(index) {
     var values = Hyprland.workspaces.values

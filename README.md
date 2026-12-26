@@ -69,12 +69,19 @@ It does much the same as Omarchy's dock, which `omarchy dock visibility off` hid
 omarchy bar set mg.named-workspaces toolbar false --json
 ```
 
+## A monitor that comes back
+
+Up to 4.6.3, Omarchy can bring the workspaces of a monitor back one number up after the monitor has been away ([omarchy#16328](https://github.com/omacom/omarchy/issues/16328)), and some monitors are away at every sleep. The first name is then left empty, and its windows sit on a number after the last name. Omarchy has fixed this, but in no release yet. Until then the plugin puts a small fix into Hyprland from `replug.lua`, at startup and after each reload. There is nothing to set up, it only acts at the moment a monitor arrives, and it does no harm beside Omarchy's own fix.
+
 ## Develop
 
 ```bash
 node --test tests/
+lua tests/replug_test.lua
 omarchy plugin validate .
 ```
+
+`replug_test.lua` runs the fix on top of Omarchy's own `monitor-workspaces.lua`, so it needs Omarchy installed.
 
 ## License
 
