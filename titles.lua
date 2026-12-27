@@ -32,9 +32,13 @@ hl.config({ plugin = { hyprbars = {
 } } })
 
 -- Said both ways round, as a rule that stops applying leaves its bar as it was.
+-- They go by class too, any at all, for the rules Omarchy has for browsers. At a
+-- new title Hyprland drops what a window was given by class, and asks again only
+-- the rules that go by it. Omarchy's would be left to answer alone, and it gives
+-- a bar to a browser set to use the system's title bar.
 if floating_too then
-  hl.window_rule({ name = "mg-named-workspaces-tiled", match = { float = false, tag = "negative:" .. NAMED }, ["hyprbars:no_bar"] = true })
+  hl.window_rule({ name = "mg-named-workspaces-tiled", match = { class = ".*", float = false, tag = "negative:" .. NAMED }, ["hyprbars:no_bar"] = true })
 else
-  hl.window_rule({ name = "mg-named-workspaces-unnamed", match = { tag = "negative:" .. NAMED }, ["hyprbars:no_bar"] = true })
+  hl.window_rule({ name = "mg-named-workspaces-unnamed", match = { class = ".*", tag = "negative:" .. NAMED }, ["hyprbars:no_bar"] = true })
 end
-hl.window_rule({ name = "mg-named-workspaces-named", match = { tag = NAMED }, ["hyprbars:no_bar"] = false })
+hl.window_rule({ name = "mg-named-workspaces-named", match = { class = ".*", tag = NAMED }, ["hyprbars:no_bar"] = false })

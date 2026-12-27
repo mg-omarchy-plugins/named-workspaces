@@ -38,20 +38,64 @@ local function drawn()
   return table.concat(lines, " | ")
 end
 
+-- What Hyprland has a window's bar down as after one thing about it changed. It
+-- forgets the old answer when a rule behind it went by that thing, and then asks
+-- only the rules that go by it, not the others that had a say. A new title
+-- counts as a change of class.
+local function after(changed, window)
+  local browsers = { match = { class = "google-chrome" }, ["hyprbars:no_bar"] = "csd" }
+  local all = { browsers, table.unpack(rules) }
+  local function fits(match)
+    for key, want in pairs(match) do
+      local other = key == "tag" and want:match("^negative:(.+)$")
+      if other then
+        if window.tag == other then return false end
+      elseif window[key] ~= want and want ~= ".*" then
+        return false
+      end
+    end
+    return true
+  end
+  local answer, behind = nil, {}
+  local function ask(which)
+    for _, rule in ipairs(all) do
+      if (not which or rule.match[which] ~= nil) and fits(rule.match) then
+        answer = rule["hyprbars:no_bar"]
+        for key in pairs(rule.match) do behind[key] = true end
+      end
+    end
+  end
+  ask()
+  if behind[changed] then
+    answer, behind = nil, {}
+    ask(changed)
+  end
+  return answer
+end
+
+for _, floating_too in ipairs({ false, true }) do
+  start(true, floating_too)
+  local on = floating_too and " (title bars on)" or " (title bars off)"
+  is("a browser without a name stays without a bar when its title changes" .. on, after("class", { class = "google-chrome", float = false }), true)
+  is("and when its tags do" .. on, after("tag", { class = "google-chrome", float = false }), true)
+  is("a browser with a name keeps its bar when its title changes" .. on, after("class", { class = "google-chrome", float = false, tag = "mg-named" }), false)
+  is("any other window without a name has no bar either" .. on, after("class", { class = "foot", float = false }), true)
+end
+
 start(true, false)
-is("with title bars turned off, only named windows get one", drawn(), "tag=negative:mg-named -> true | tag=mg-named -> false")
+is("with title bars turned off, only named windows get one", drawn(), "class=.*,tag=negative:mg-named -> true | class=.*,tag=mg-named -> false")
 is("they are turned on for those", options.enabled, true)
 is("Omarchy's tag no longer keeps them to floating windows", options.workspace_tag, "")
 is("a bar shows the icon and leaves the words to the name", tostring(options.bar_title_enabled) .. " " .. tostring(options.bar_app_icon), "false true")
 is("the icon is at the left, clear of the name", options.bar_text_align, "left")
 
 start(true, true)
-is("with Omarchy's title bars on, floating windows keep theirs", drawn(), "float=false,tag=negative:mg-named -> true | tag=mg-named -> false")
+is("with Omarchy's title bars on, floating windows keep theirs", drawn(), "class=.*,float=false,tag=negative:mg-named -> true | class=.*,tag=mg-named -> false")
 
 start(true, false)
 dofile("titles.lua")
 is("run twice, the rules are there once", #rules, 2)
-is("and the second time does not take the bars for on already", drawn(), "tag=negative:mg-named -> true | tag=mg-named -> false")
+is("and the second time does not take the bars for on already", drawn(), "class=.*,tag=negative:mg-named -> true | class=.*,tag=mg-named -> false")
 
 start(false, false)
 is("without the title bars it does nothing", #rules, 0)
