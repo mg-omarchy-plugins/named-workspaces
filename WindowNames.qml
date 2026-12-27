@@ -71,7 +71,10 @@ Scope {
   }
 
   onPlacesChanged: names.hurry = 12
-  onShownChanged: {
+  // `shown` is a new list each time the windows are asked after, even with the
+  // same ones in it. Stirring on that would ask again at once, without end.
+  readonly property string shownKeys: shown.join(" ")
+  onShownKeysChanged: {
     // A window that closed while it was being named.
     if (host && host.naming !== "" && !host.toplevelAt(host.naming)) host.cancelNaming()
     if (watching) names.stir()
