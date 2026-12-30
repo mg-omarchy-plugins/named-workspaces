@@ -1,5 +1,7 @@
 # Named workspaces
 
+[![Version](https://img.shields.io/github/v/release/mg-omarchy-plugins/named-workspaces?label=version)](https://github.com/mg-omarchy-plugins/named-workspaces/releases)
+
 An [Omarchy](https://omarchy.org) shell plugin that shows your workspaces by name in the bar, with a small popup to manage them and a toolbar with the open apps of the one you are on. It takes the place of the built-in workspace numbers. It can also give a window a name of its own, on a title bar.
 
 - Only the workspaces you create are listed. The current one is highlighted, and ones without windows are dimmed.
@@ -118,6 +120,10 @@ omarchy plugin validate .
 ```
 
 `replug_test.lua` runs the fix on top of Omarchy's own `monitor-workspaces.lua`, so it needs Omarchy installed.
+
+## Versions
+
+The [releases page](https://github.com/mg-omarchy-plugins/named-workspaces/releases) says what changed in each version. The middle number goes up for new features, the last one for fixes. `omarchy plugin update mg.named-workspaces` brings the newest.
 
 ## License
 
